@@ -1,1 +1,2 @@
 Protected sample.
+Synthetic PR event probe
