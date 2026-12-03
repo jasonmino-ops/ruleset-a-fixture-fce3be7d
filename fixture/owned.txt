@@ -1,1 +1,2 @@
 Protected sample.
+Synthetic Codeowner approval and stale review exercise.
