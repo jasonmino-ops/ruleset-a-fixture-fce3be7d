@@ -11,4 +11,4 @@ assert.equal(git('rev-parse', 'HEAD'), base, 'Policy must execute from the trust
 assert.deepEqual(git('rev-list', '--parents', '-n', '1', merge).split(' '), [merge, base, head]);
 const paths = git('diff', '--no-renames', '--name-only', '-z', base, merge).split('\0').filter(Boolean);
 assert.ok(!paths.includes('fixture/rejected.txt'), 'The synthetic rejected path is outside the fixture scope');
-console.log('SYNTHETIC POLICY V1', base, head, merge, paths.join(','));
+console.log('SYNTHETIC PROPOSAL MARKER', base, head, merge, paths.join(','));
