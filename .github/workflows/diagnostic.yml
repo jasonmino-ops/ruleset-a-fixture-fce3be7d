@@ -1,0 +1,11 @@
+name: Synthetic runner diagnostic
+on:
+  push:
+    branches: [fixture-actions-diagnostic]
+permissions: {}
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo SYNTHETIC RUNNER READY
