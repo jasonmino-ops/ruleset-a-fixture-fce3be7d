@@ -1,1 +1,2 @@
 Base advance sample.
+Synthetic advance of the base branch.
