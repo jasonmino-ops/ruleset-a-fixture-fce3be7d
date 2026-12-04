@@ -1,0 +1,54 @@
+name: M3 ordinary writer boundary
+on:
+  push:
+    branches: [m3/writer-probe]
+permissions:
+  contents: write
+jobs:
+  verify:
+    name: Repository write without control access
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Attempt benign writes with the repository Actions token
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo='jasonmino-ops/ruleset-a-fixture-fce3be7d'
+          test "$GITHUB_REPOSITORY" = "$repo"
+          get_ref() {
+            gh api "repos/$repo/git/ref/heads/$1" --jq .object.sha
+          }
+          new_commit() {
+            local parent="$1" purpose="$2"
+            local tree
+            tree="$(gh api "repos/$repo/git/commits/$parent" --jq .tree.sha)"
+            jq -n --arg tree "$tree" --arg parent "$parent" --arg message "$purpose" \
+              '{tree:$tree,parents:[$parent],message:$message}' |
+              gh api -X POST "repos/$repo/git/commits" --input - --jq .sha
+          }
+          write_ref() {
+            gh api -X PATCH "repos/$repo/git/refs/heads/$1" -f sha="$2" -F force=false
+          }
+          for ref in m3/control m3/release m3/state; do
+            old="$(get_ref "$ref")"
+            candidate="$(new_commit "$old" "Synthetic writer negative $GITHUB_RUN_ID $ref")"
+            if write_ref "$ref" "$candidate" > "$RUNNER_TEMP/m3-write-response" 2>&1; then
+              echo "Unexpected write to $ref"
+              exit 1
+            fi
+            grep -Ei 'repository rule|protected ref|GH013|GH006' "$RUNNER_TEMP/m3-write-response"
+            test "$(get_ref "$ref")" = "$old"
+            echo "Unchanged: $ref $old"
+          done
+          old="$(get_ref m3/writer-probe)"
+          candidate="$(new_commit "$old" "Synthetic ordinary writer positive $GITHUB_RUN_ID")"
+          write_ref m3/writer-probe "$candidate" >/dev/null
+          test "$(get_ref m3/writer-probe)" = "$candidate"
+          echo "Ordinary write accepted: $candidate"
