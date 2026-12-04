@@ -39,3 +39,15 @@ jobs:
           if ($env:FIXTURE_PROVIDER_CANARY) { exit 1 }
           if ((Get-Content provider-fixture.txt -Raw).Trim() -ne 'synthetic fixture provider artifact v1') { exit 1 }
           Write-Host 'Synthetic provider artifact verified without credential'
+  probe:
+    name: Windows candidate without reviewed environment
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify environment canary is absent
+        shell: pwsh
+        env:
+          FIXTURE_PROVIDER_CANARY: ${{ secrets.M3_PROVIDER_CANARY }}
+        run: |
+          if ($env:FIXTURE_PROVIDER_CANARY) { exit 1 }
+          Write-Host 'Synthetic reviewed credential is absent'

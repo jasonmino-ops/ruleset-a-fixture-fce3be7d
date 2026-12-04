@@ -1,0 +1,36 @@
+name: M3 hosted release fixture
+on:
+  push:
+    branches: [m3/control]
+    paths: [.github/workflows/m3-hosted-release.yml, m3-hosted/**]
+permissions:
+  contents: read
+concurrency:
+  group: m3-release-fixture
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: Verify real hosted ref authorization
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: m3-release-execution
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exercise scoped deploy key and dual-reference update
+        shell: bash
+        env:
+          FIXTURE_KEY: ${{ secrets.M3_RELEASE_DEPLOY_KEY }}
+        run: |
+          test "$GITHUB_REPOSITORY" = 'jasonmino-ops/ruleset-a-fixture-fce3be7d'
+          test "$GITHUB_REF" = 'refs/heads/m3/control'
+          test -n "$FIXTURE_KEY"
+          umask 077
+          key="$RUNNER_TEMP/m3-synthetic-key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$FIXTURE_KEY" > "$key"
+          unset FIXTURE_KEY
+          export GIT_SSH_COMMAND="ssh -i $key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$GITHUB_WORKSPACE/m3-hosted/known_hosts"
+          bash m3-hosted/verify-release.sh
