@@ -1,0 +1,42 @@
+name: M3 Windows synthetic package
+on:
+  push:
+    branches: [m3/windows-package]
+permissions:
+  actions: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: synthetic-provider
+          github-token: ${{ github.token }}
+          run-id: 47263757620
+      - name: Build a synthetic Windows package with no Provider credential
+        shell: pwsh
+        env:
+          FIXTURE_PROVIDER_CANARY: ${{ secrets.M3_PROVIDER_CANARY }}
+        run: |
+          if ($env:FIXTURE_PROVIDER_CANARY) { throw 'Environment-only credential present' }
+          $actual = (Get-FileHash provider-fixture.txt -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne 'f58576b547edb02a15cfc2625d39c80091c47854684c8d7b3a9867a4ac601022') {
+            throw 'Provider artifact digest differs from the reviewed fixture'
+          }
+          New-Item -ItemType Directory -Name package | Out-Null
+          Copy-Item provider-fixture.txt package
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'package/launch.cmd'), "@echo off`r`ntype `"%~dp0provider-fixture.txt`"`r`n")
+          & cmd.exe /d /c package\launch.cmd
+          if ($LASTEXITCODE -ne 0) { throw 'Windows entry point failed' }
+          Compress-Archive -Path package/* -DestinationPath m3-windows-fixture.zip
+          (Get-FileHash m3-windows-fixture.zip -Algorithm SHA256).Hash.ToLowerInvariant() |
+            Set-Content m3-windows-fixture.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: m3-windows-fixture
+          path: |
+            m3-windows-fixture.zip
+            m3-windows-fixture.sha256
+          if-no-files-found: error
+          retention-days: 3
