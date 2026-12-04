@@ -1,0 +1,12 @@
+name: Synthetic M3 same-name calibration
+on:
+  pull_request:
+    branches: [m3/integration]
+permissions: {}
+jobs:
+  sample:
+    name: Fixture Scope Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: printf '%s\n' 'Synthetic same-name job with no repository token permissions'
