@@ -1,0 +1,41 @@
+name: M3 Windows synthetic isolation
+on:
+  push:
+    branches: [m3/control, m3/windows-offscope]
+permissions: {}
+jobs:
+  prepare:
+    name: Trusted provider preparation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: m3-windows-reviewed
+    steps:
+      - name: Test synthetic canary availability
+        env:
+          FIXTURE_PROVIDER_CANARY: ${{ secrets.M3_PROVIDER_CANARY }}
+        run: |
+          test -n "$FIXTURE_PROVIDER_CANARY"
+          printf '%s\n' 'synthetic fixture provider artifact v1' > provider-fixture.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-provider
+          path: provider-fixture.txt
+          retention-days: 3
+          if-no-files-found: error
+  windows:
+    name: Build without provider credential
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: synthetic-provider
+      - name: Verify isolated artifact and missing canary
+        shell: pwsh
+        env:
+          FIXTURE_PROVIDER_CANARY: ${{ secrets.M3_PROVIDER_CANARY }}
+        run: |
+          if ($env:FIXTURE_PROVIDER_CANARY) { exit 1 }
+          if ((Get-Content provider-fixture.txt -Raw).Trim() -ne 'synthetic fixture provider artifact v1') { exit 1 }
+          Write-Host 'Synthetic provider artifact verified without credential'
