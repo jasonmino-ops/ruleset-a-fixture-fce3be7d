@@ -1,1 +1,2 @@
 Protected sample.
+Synthetic owned-path policy probe
